@@ -496,6 +496,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sound.state = line.soundOn ? .on : .off
         menu.addItem(sound)
 
+        let permanent = ClosureMenuItem(L("Delete permanently", "Eliminar definitivamente")) { [weak self] in
+            self?.line.deletesPermanently.toggle()
+        }
+        permanent.state = line.deletesPermanently ? .on : .off
+        permanent.toolTip = L("Discarded screenshots skip the Trash",
+                              "Las capturas descartadas no pasan por la Papelera")
+        menu.addItem(permanent)
+
         let login = ClosureMenuItem(L("Open at login", "Abrir al iniciar sesión")) {
             AppDelegate.toggleLaunchAtLogin()
         }
