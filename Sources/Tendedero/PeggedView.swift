@@ -52,7 +52,7 @@ struct PeggedView: View {
     /// Distance from the top of the hanging view (the clip) to the card.
     static let cardOffsetBelowTop: CGFloat = 26 - 12
 
-    private var photoSize: CGSize { Self.photoSize(for: item.thumb.size, zoom: zoomed ? Layout.zoom : 1) }
+    private var photoSize: CGSize { Self.photoSize(for: item.thumb.size, zoom: zoomed ? line.zoomLevel : 1) }
 
     private var card: some View {
         Image(nsImage: item.thumb)
@@ -105,7 +105,12 @@ struct PeggedView: View {
             .animation(.easeOut(duration: 0.2), value: copied)
             .onHover { inside in
                 hovering = inside
-                if inside { line.hoveredID = item.id } else if line.hoveredID == item.id { line.hoveredID = nil }
+                if inside {
+                    line.hoveredID = item.id
+                } else if line.hoveredID == item.id {
+                    line.hoveredID = nil
+                    line.zoomLevel = Layout.zoom
+                }
             }
             .background(
                 GeometryReader { g in

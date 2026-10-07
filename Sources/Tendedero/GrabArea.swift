@@ -40,6 +40,7 @@ struct GrabArea: NSViewRepresentable {
         view.onTrash = { line.trash(id) }
         view.onDiscard = { line.discard(id) }
         view.onLongPress = { line.markup(id) }
+        view.onMagnify = { line.pinch(id, by: $0) }
         view.onPressChange = { pressed in line.pressedID = pressed ? id : nil }
         view.menuProvider = {
             let menu = NSMenu()
@@ -75,6 +76,7 @@ final class GrabView: NSView, NSDraggingSource {
     var onTrash: () -> Void = {}
     var onDiscard: () -> Void = {}
     var onLongPress: () -> Void = {}
+    var onMagnify: (CGFloat) -> Void = { _ in }
     var onPressChange: (Bool) -> Void = { _ in }
     var menuProvider: () -> NSMenu = { NSMenu() }
 
@@ -153,6 +155,11 @@ final class GrabView: NSView, NSDraggingSource {
         if downPoint != nil && !startedDrag && !didLongPress && event.clickCount == 1 { onClick() }
         downPoint = nil
         didLongPress = false
+    }
+
+    /// Pinching on the trackpad zooms the photo in and out.
+    override func magnify(with event: NSEvent) {
+        onMagnify(event.magnification)
     }
 
     override func rightMouseDown(with event: NSEvent) {

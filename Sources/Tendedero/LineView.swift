@@ -2,11 +2,13 @@ import SwiftUI
 
 enum Layout {
     static let baseHeight: CGFloat = 210
-    /// How much a photo grows while the pointer rests on it.
+    /// How much a photo grows while the pointer rests on it, and how far a
+    /// pinch on the trackpad can take it.
     static let zoom: CGFloat = 2
+    static let maxZoom: CGFloat = 3.5
     /// Zooming needs room below the cards. The extra strip is see through
     /// and lets clicks through, like the rest of the panel.
-    static var panelHeight: CGFloat { Line.zoomOnHover ? 330 : baseHeight }
+    static var panelHeight: CGFloat { Line.zoomOnHover ? 470 : baseHeight }
     static let ropeTop: CGFloat = 10
     static let spacing: CGFloat = 174
     static let cardWidth: CGFloat = 150
@@ -22,7 +24,7 @@ enum Layout {
     }
 
     /// How far the neighbours of a zoomed photo step aside to make room.
-    static func push(for imageSize: CGSize) -> CGFloat {
+    static func push(for imageSize: CGSize, zoom: CGFloat) -> CGFloat {
         let zoomed = PeggedView.cardSize(for: imageSize, zoom: zoom).width
         return max(0, zoomed / 2 + cardWidth / 2 + 14 - spacing)
     }
@@ -40,7 +42,7 @@ struct LineView: View {
         GeometryReader { geo in
             let width = geo.size.width
             let zoomIndex = line.zoomedID.flatMap { id in line.items.firstIndex { $0.id == id } }
-            let push = zoomIndex.map { Layout.push(for: line.items[$0].thumb.size) } ?? 0
+            let push = zoomIndex.map { Layout.push(for: line.items[$0].thumb.size, zoom: line.zoomLevel) } ?? 0
             ZStack(alignment: .topLeading) {
                 Rope(width: width)
 
