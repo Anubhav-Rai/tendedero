@@ -38,6 +38,16 @@ final class Line: ObservableObject {
         set { UserDefaults.standard.set(newValue, forKey: "zoomOnHover") }
     }
 
+    /// How large the zoomed photo is. Starts at the hover zoom, follows a
+    /// pinch on the trackpad, and goes back when the pointer leaves.
+    @Published var zoomLevel: CGFloat = Layout.zoom
+
+    func pinch(_ id: UUID, by magnification: CGFloat) {
+        guard Line.zoomOnHover else { return }
+        hoveredID = id
+        zoomLevel = min(Layout.maxZoom, max(1, zoomLevel * (1 + magnification)))
+    }
+
     /// The photo shown zoomed: the hovered one, unless it is being dragged or held.
     var zoomedID: UUID? {
         guard Line.zoomOnHover, draggingID == nil, pressedID == nil else { return nil }
@@ -276,7 +286,7 @@ final class Line: ObservableObject {
 }
 
 // Sharp enough for a zoomed photo on a Retina display.
-func makeThumbnail(_ url: URL, maxPixels: Int = 960) -> NSImage? {
+func makeThumbnail(_ url: URL, maxPixels: Int = 1400) -> NSImage? {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
