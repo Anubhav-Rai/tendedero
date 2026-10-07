@@ -379,16 +379,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let handler: (NSEvent) -> Bool = { [weak self] event in
             MainActor.assumeIsolated { self?.pinch(event) ?? false }
         }
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: .magnify, handler: { _ = handler($0) }) {
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: .magnify, handler: { e in
+            log.notice("DBG global magnify \(e.magnification, privacy: .public)")
+            _ = handler(e)
+        }) {
             clickMonitors.append(global)
         }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: .magnify, handler: { handler($0) ? nil : $0 }) {
+        log.notice("DBG pinch monitors installed")
+        if let local = NSEvent.addLocalMonitorForEvents(matching: .magnify, handler: { e in
+            log.notice("DBG local magnify \(e.magnification, privacy: .public)")
+            return handler(e) ? nil : e
+        }) {
             clickMonitors.append(local)
         }
     }
 
     /// Returns true when the pinch was used on a photo.
     private func pinch(_ event: NSEvent) -> Bool {
+        log.notice("DBG pinch zoomOnHover=\(Line.zoomOnHover, privacy: .public) revealed=\(self.isRevealed, privacy: .public) hovered=\(self.line.hoveredID != nil, privacy: .public) rects=\(self.line.hitRects.count, privacy: .public)")
         guard Line.zoomOnHover, isRevealed else { return false }
         let local = panel.convertPoint(fromScreen: NSEvent.mouseLocation)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
