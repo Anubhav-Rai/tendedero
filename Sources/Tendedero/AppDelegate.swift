@@ -65,6 +65,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setUpStatusItem()
         watchMenuBarClicks()
         watchPinch()
+        // Local testing: zoom the first photo without touching the mouse.
+        DistributedNotificationCenter.default().addObserver(forName: .init("app.tendedero.debugZoom"), object: nil, queue: .main) { [weak self] n in
+            MainActor.assumeIsolated {
+                guard let self, let first = self.line.items.first else { return }
+                if !self.isRevealed { self.toggle() }
+                self.line.zoomLevel = CGFloat(Double(n.object as? String ?? "") ?? 2)
+                self.line.hoveredID = first.id
+            }
+        }
 
         Markup.shared.onSaved = { [weak self] url in self?.line.reloadThumbnail(for: url) }
         line.onFall = { [weak self] item in self?.fall(item) }
