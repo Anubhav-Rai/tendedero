@@ -411,25 +411,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }) {
             clickMonitors.append(global)
         }
-        log.notice("DBG pinch monitors installed")
         if let local = NSEvent.addLocalMonitorForEvents(matching: .magnify, handler: { e in
             log.notice("DBG local magnify \(e.magnification, privacy: .public)")
             return handler(e) ? nil : e
         }) {
             clickMonitors.append(local)
         }
+        // Pinches only reach the active app, and the line never activates.
+        // Scrolling does reach the window under the pointer, so a two finger
+        // scroll over a photo zooms it too.
+        if let scroll = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] e in
+            MainActor.assumeIsolated {
+                guard let self else { return e }
+                var delta = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY * 0.01 : e.scrollingDeltaY * 0.1
+                if e.isDirectionInvertedFromDevice { delta = -delta }
+                log.notice("DBG scroll \(e.scrollingDeltaY, privacy: .public)")
+                return self.zoomPhotoUnderPointer(by: delta) ? nil : e
+            }
+        }) {
+            clickMonitors.append(scroll)
+        }
     }
 
-    /// Returns true when the pinch was used on a photo.
     private func pinch(_ event: NSEvent) -> Bool {
+        zoomPhotoUnderPointer(by: event.magnification)
+    }
+
+    /// Returns true when there was a photo under the pointer to zoom.
+    private func zoomPhotoUnderPointer(by amount: CGFloat) -> Bool {
         log.notice("DBG pinch zoomOnHover=\(Line.zoomOnHover, privacy: .public) revealed=\(self.isRevealed, privacy: .public) hovered=\(self.line.hoveredID != nil, privacy: .public) rects=\(self.line.hitRects.count, privacy: .public)")
         guard Line.zoomOnHover, isRevealed else { return false }
         let local = panel.convertPoint(fromScreen: NSEvent.mouseLocation)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
         guard let id = line.hitRects.first(where: { $0.value.insetBy(dx: -4, dy: -4).contains(flipped) })?.key
                 ?? line.hoveredID else { return false }
-        line.pinch(id, by: event.magnification)
-        log.notice("Pinch \(event.magnification, privacy: .public) -> zoom \(self.line.zoomLevel, privacy: .public)")
+        line.pinch(id, by: amount)
+        log.notice("DBG zoom -> \(self.line.zoomLevel, privacy: .public)")
         return true
     }
 
