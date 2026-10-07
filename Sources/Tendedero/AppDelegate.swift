@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         setUpStatusItem()
         watchMenuBarClicks()
+        watchPinch()
 
         Markup.shared.onSaved = { [weak self] url in self?.line.reloadThumbnail(for: url) }
         line.onFall = { [weak self] item in self?.fall(item) }
@@ -397,6 +398,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             clickMonitors.append(local)
         }
     }
+    /// A pinch on the trackpad over a photo zooms it. The panel never becomes
+    /// key, so gestures may not reach the card's view; watching them at the
+    /// app level catches them either way.
+    private func watchPinch() {
+        let handler: (NSEvent) -> Bool = { [weak self] event in
+            MainActor.assumeIsolated { self?.pinch(event) ?? false }
+        }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: .magnify, handler: { _ = handler($0) }) {
+            clickMonitors.append(global)
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: .magnify, handler: { handler($0) ? nil : $0 }) {
+            clickMonitors.append(local)
+        }
+    }
+
+    /// Returns true when the pinch was used on a photo.
+    private func pinch(_ event: NSEvent) -> Bool {
+        guard Line.zoomOnHover, isRevealed else { return false }
+        let local = panel.convertPoint(fromScreen: NSEvent.mouseLocation)
+        let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
+        guard let id = line.hitRects.first(where: { $0.value.insetBy(dx: -4, dy: -4).contains(flipped) })?.key
+                ?? line.hoveredID else { return false }
+        line.pinch(id, by: event.magnification)
+        log.notice("Pinch \(event.magnification, privacy: .public) -> zoom \(self.line.zoomLevel, privacy: .public)")
+        return true
+    }
+
     /// How long the cursor is away before the line tucks back up.
     private static let retractDelay: TimeInterval = 0.5
 
