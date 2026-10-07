@@ -138,8 +138,9 @@ final class Line: ObservableObject {
     func trash(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
         do {
-            try FileManager.default.trashItem(at: item.url, resultingItemURL: nil)
-            log.notice("Trashed \(item.url.lastPathComponent, privacy: .public)")
+            // Deleted for good, not moved to the Trash.
+            try FileManager.default.removeItem(at: item.url)
+            log.notice("Deleted \(item.url.lastPathComponent, privacy: .public)")
             if soundOn { Line.trashSound?.play() }
             drop(id, quietly: true)
         } catch {

@@ -56,7 +56,7 @@ struct GrabArea: NSViewRepresentable {
                 menu.addItem(ClosureMenuItem(L("Discard", "Descartar")) { line.discard(id) })
             } else {
                 menu.addItem(ClosureMenuItem(L("Take down", "Descolgar")) { line.discard(id) })
-                menu.addItem(ClosureMenuItem(L("Move to Trash", "Mover a la Papelera")) { line.trash(id) })
+                menu.addItem(ClosureMenuItem(L("Delete", "Eliminar")) { line.trash(id) })
             }
             return menu
         }
