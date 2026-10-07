@@ -104,6 +104,7 @@ struct PeggedView: View {
             .animation(.easeOut(duration: 0.18), value: hovering)
             .animation(.easeOut(duration: 0.2), value: copied)
             .onHover { inside in
+                log.notice("DBG hover \(inside, privacy: .public) zoomOn=\(Line.zoomOnHover, privacy: .public)")
                 hovering = inside
                 if inside {
                     line.hoveredID = item.id
