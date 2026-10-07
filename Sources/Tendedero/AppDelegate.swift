@@ -410,6 +410,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // The line's zone runs from its lowest point up to the top of the
         // screen, menu bar included, so moving up never hides it.
         var zone = panel.frame
+        // The room kept for zooming only counts while a photo is zoomed.
+        if line.zoomedID == nil {
+            zone.origin.y = zone.maxY - Layout.baseHeight
+            zone.size.height = Layout.baseHeight
+        }
         if let screen = panel.screen { zone.size.height = screen.frame.maxY - zone.minY }
         let inside = NSMouseInRect(mouse, zone, false)
         if inside && pinned { pinned = false }
@@ -488,6 +493,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         })
 
         menu.addItem(.separator())
+
+        let zoom = ClosureMenuItem(L("Zoom on hover", "Ampliar al pasar el puntero")) { [weak self] in
+            guard let self else { return }
+            Line.zoomOnHover.toggle()
+            self.line.hoveredID = nil
+            self.panel.placeOnScreen(self.panel.screen)
+        }
+        zoom.state = Line.zoomOnHover ? .on : .off
+        zoom.toolTip = L("Rest the pointer on a photo to see it larger",
+                         "Deja el puntero sobre una foto para verla en grande")
+        menu.addItem(zoom)
 
         let sound = ClosureMenuItem(L("Sounds", "Sonidos")) { [weak self] in
             guard let self else { return }
