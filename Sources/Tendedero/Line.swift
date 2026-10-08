@@ -11,6 +11,7 @@ struct Pegged: Identifiable, Equatable {
     var thumb: NSImage
     /// Every photo hangs a little crooked, like on a real line.
     let tilt = Double.random(in: -2.5...2.5)
+    let hungAt = Date()
     var falling = false
     /// Still flying in from where it was captured; the card waits hidden.
     var flying = false
@@ -30,7 +31,21 @@ final class Line: ObservableObject {
     @Published var draggingID: UUID?
     @Published var pressedID: UUID?
     /// The photo under the pointer.
-    @Published var hoveredID: UUID?
+    @Published var hoveredID: UUID? { didSet { if hoveredID != oldValue { loadSharp() } } }
+
+    /// Cards keep a small preview so a long line stays light. Only the
+    /// zoomed one loads a sharp version.
+    static let thumbPixels = 420
+    @Published private(set) var sharp: (id: UUID, image: NSImage)?
+
+    private func loadSharp() {
+        guard Line.zoomOnHover, let id = hoveredID, let item = items.first(where: { $0.id == id }) else {
+            sharp = nil
+            return
+        }
+        if sharp?.id == id { return }
+        sharp = makeThumbnail(item.url).map { (id, $0) }
+    }
 
     /// Photos grow in place while the pointer rests on them.
     nonisolated static var zoomOnHover: Bool {
@@ -63,7 +78,7 @@ final class Line: ObservableObject {
     /// How many items the line keeps before the oldest falls off.
     var maxItems = Line.keepCount
 
-    static let keepChoices = [8, 15, 30, 50]
+    static let keepChoices = Array(stride(from: 10, through: 500, by: 10))
     static var keepCount: Int {
         get { (UserDefaults.standard.object(forKey: "keepCount") as? Int) ?? 30 }
         set { UserDefaults.standard.set(newValue, forKey: "keepCount") }
@@ -130,7 +145,7 @@ final class Line: ObservableObject {
     @discardableResult
     func hang(_ url: URL, quietly: Bool = false, flying: Bool = false) -> UUID? {
         guard !items.contains(where: { $0.url == url && !$0.falling }),
-              let thumb = makeThumbnail(url) else { return nil }
+              let thumb = makeThumbnail(url, maxPixels: Line.thumbPixels) else { return nil }
         var item = Pegged(url: url, thumb: thumb)
         item.flying = flying
         items.append(item)
@@ -286,8 +301,9 @@ final class Line: ObservableObject {
     /// After editing, the photo on the line shows the new version.
     func reloadThumbnail(for url: URL) {
         guard let i = items.firstIndex(where: { $0.url == url && !$0.falling }),
-              let thumb = makeThumbnail(url) else { return }
+              let thumb = makeThumbnail(url, maxPixels: Line.thumbPixels) else { return }
         items[i].thumb = thumb
+        if sharp?.id == items[i].id { sharp = nil; loadSharp() }
     }
 
     func reveal(_ id: UUID) {
@@ -342,7 +358,7 @@ func isNote(_ url: URL) -> Bool { url.pathExtension.lowercased() == "txt" }
 
 // Sharp enough for a zoomed photo on a Retina display.
 func makeThumbnail(_ url: URL, maxPixels: Int = 1400) -> NSImage? {
-    if isNote(url) { return makeNoteCard(url) }
+    if isNote(url) { return makeNoteCard(url, scale: min(1, CGFloat(maxPixels) / 1040)) }
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -355,11 +371,11 @@ func makeThumbnail(_ url: URL, maxPixels: Int = 1400) -> NSImage? {
 
 /// Draws the text on a paper card, wrapped and cut off with an ellipsis
 /// when it runs past the bottom. Drawn large so it stays sharp when zoomed.
-func makeNoteCard(_ url: URL) -> NSImage? {
+func makeNoteCard(_ url: URL, scale: CGFloat = 1) -> NSImage? {
     guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
     let text = String(decoding: data.prefix(4000), as: UTF8.self)
         .trimmingCharacters(in: .whitespacesAndNewlines)
-    let width = 1040, height = 800, pad: CGFloat = 60
+    let width = Int(1040 * scale), height = Int(800 * scale), pad: CGFloat = 60 * scale
     guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height,
                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
@@ -371,9 +387,9 @@ func makeNoteCard(_ url: URL) -> NSImage? {
 
     let style = NSMutableParagraphStyle()
     style.lineBreakMode = .byWordWrapping
-    style.lineSpacing = 6
+    style.lineSpacing = 6 * scale
     let attributes: [NSAttributedString.Key: Any] = [
-        .font: NSFont.systemFont(ofSize: 72, weight: .medium),
+        .font: NSFont.systemFont(ofSize: 72 * scale, weight: .medium),
         .foregroundColor: NSColor(white: 0.13, alpha: 1),
         .paragraphStyle: style,
     ]

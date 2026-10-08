@@ -58,7 +58,7 @@ struct PeggedView: View {
     private var photoSize: CGSize { Self.photoSize(for: item.thumb.size, zoom: zoomed ? line.zoomLevel : 1) }
 
     private var card: some View {
-        Image(nsImage: item.thumb)
+        Image(nsImage: zoomed && line.sharp?.id == item.id ? line.sharp!.image : item.thumb)
             .resizable()
             .interpolation(.high)
             .frame(width: photoSize.width, height: photoSize.height)
@@ -126,7 +126,8 @@ struct PeggedView: View {
 
     private func arrive() {
         // A capture that flew in is already in place; the flight did the arriving.
-        if item.flying {
+        // Scrolled back into view: it has been hanging there all along.
+        if item.flying || Date().timeIntervalSince(item.hungAt) > 2 {
             arrived = true
             return
         }

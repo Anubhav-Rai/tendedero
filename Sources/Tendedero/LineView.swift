@@ -52,7 +52,9 @@ struct LineView: View {
                         .transition(.opacity)
                 }
 
-                ForEach(Array(line.items.enumerated()), id: \.element.id) { index, item in
+                // Only what is on screen, or about to be, is drawn.
+                ForEach(Array(line.items.enumerated()).filter { line.place(of: $0.offset, width: width).overflow < 2 },
+                        id: \.element.id) { index, item in
                     let shift = zoomIndex.map { index < $0 ? -push : (index > $0 ? push : 0) } ?? 0
                     let place = line.place(of: index, width: width)
                     let x = place.x + shift
