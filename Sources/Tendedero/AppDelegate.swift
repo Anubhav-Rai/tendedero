@@ -463,7 +463,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         var fingers = e.hasPreciseScrollingDeltas ? e.scrollingDeltaX / Layout.spacing : e.scrollingDeltaX * 0.25
         if !e.isDirectionInvertedFromDevice { fingers = -fingers }
-        line.rotate(by: -fingers)
+        line.rotate(by: fingers)
         if e.phase == .ended || e.momentumPhase == .ended || (e.phase.isEmpty && e.momentumPhase.isEmpty) {
             line.settle()
         }
