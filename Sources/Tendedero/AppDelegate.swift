@@ -224,7 +224,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             updateCapacity()
             wanted = true
             refresh()
-            reveal(peekFor: 2.5)
+            // New items hang quietly: the line only comes down when the
+            // pointer reaches the top edge.
         } else if live == 0 && !keepOpen {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
                 guard let self, self.line.liveCount == 0, !self.keepOpen else { return }
