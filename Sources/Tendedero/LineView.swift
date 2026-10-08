@@ -54,15 +54,18 @@ struct LineView: View {
 
                 ForEach(Array(line.items.enumerated()), id: \.element.id) { index, item in
                     let shift = zoomIndex.map { index < $0 ? -push : (index > $0 ? push : 0) } ?? 0
-                    let x = Layout.x(index: index, count: line.items.count, width: width) + shift
+                    let place = line.place(of: index, width: width)
+                    let x = place.x + shift
                     let ropeY = Layout.ropeY(x: x, width: width)
-                    PeggedView(item: item, line: line)
+                    PeggedView(item: item, line: line, hidden: place.overflow >= 0.5)
+                        .opacity(Double(max(0, 1 - place.overflow)))
                         .frame(width: Layout.cardWidth, height: Layout.panelHeight - ropeY, alignment: .top)
                         .position(x: x, y: ropeY - Layout.pinAbove + (Layout.panelHeight - ropeY) / 2)
                         .zIndex(line.zoomedID == item.id ? 1 : 0)
                 }
             }
             .animation(.spring(response: 0.55, dampingFraction: 0.78), value: line.items.map(\.id))
+            .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.86), value: line.offset)
             // The neighbours of a zoomed photo slide aside, like the Dock.
             .animation(.spring(response: 0.34, dampingFraction: 0.78), value: line.zoomedID)
             .animation(.easeInOut(duration: 0.3), value: line.items.isEmpty)

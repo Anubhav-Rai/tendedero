@@ -60,7 +60,44 @@ final class Line: ObservableObject {
     /// uses them to only catch clicks over photos and let the rest through.
     var hitRects: [UUID: CGRect] = [:]
 
-    var maxItems = 8
+    /// How many items the line keeps before the oldest falls off.
+    var maxItems = Line.keepCount
+
+    static let keepChoices = [8, 15, 30, 50]
+    static var keepCount: Int {
+        get { (UserDefaults.standard.object(forKey: "keepCount") as? Int) ?? 30 }
+        set { UserDefaults.standard.set(newValue, forKey: "keepCount") }
+    }
+
+    /// How many cards fit across the screen at once. With more than that,
+    /// the line shows the newest at the right and a sideways swipe scrolls
+    /// back through the older ones.
+    var visibleSlots = 8
+    /// How many places the line is scrolled back from the newest item.
+    @Published var offset: CGFloat = 0
+
+    var maxOffset: CGFloat { CGFloat(max(0, items.count - visibleSlots)) }
+
+    func rotate(by amount: CGFloat) {
+        offset = min(maxOffset, max(0, offset + amount))
+    }
+
+    /// Settles on a whole card after a swipe.
+    func settle() {
+        offset = min(maxOffset, max(0, offset.rounded()))
+    }
+
+    /// Where an item hangs across the line, and how far it sits outside the
+    /// visible stretch, in cards (0 when fully visible).
+    func place(of index: Int, width: CGFloat) -> (x: CGFloat, overflow: CGFloat) {
+        let count = items.count
+        guard count > visibleSlots else { return (Layout.x(index: index, count: count, width: width), 0) }
+        let slots = CGFloat(visibleSlots)
+        let rightX = width / 2 + (slots - 1) / 2 * Layout.spacing
+        let fromRight = CGFloat(count - 1 - index) - min(offset, maxOffset)
+        let overflow = max(0, fromRight - (slots - 1), -fromRight)
+        return (rightX - fromRight * Layout.spacing, overflow)
+    }
 
 
     var soundOn: Bool {
@@ -92,13 +129,19 @@ final class Line: ObservableObject {
         var item = Pegged(url: url, thumb: thumb)
         item.flying = flying
         items.append(item)
-        // A full line lets the oldest photo fall off the far end.
-        while liveCount > maxItems, let oldest = items.first(where: { !$0.falling }) {
-            drop(oldest.id, quietly: true)
-        }
+        // Something new: the line goes back to showing the newest.
+        offset = 0
+        trim()
         save()
         if !quietly { play("Tink", volume: 0.35) }
         return item.id
+    }
+
+    /// A full line lets the oldest photo fall off the far end.
+    func trim() {
+        while liveCount > maxItems, let oldest = items.first(where: { !$0.falling }) {
+            drop(oldest.id, quietly: true)
+        }
     }
 
     /// The capture has reached the line: the real card takes over.

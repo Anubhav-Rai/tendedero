@@ -284,7 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func cardFrame(for id: UUID) -> CGRect? {
         guard let index = line.items.firstIndex(where: { $0.id == id }) else { return nil }
         let width = panel.frame.width
-        let x = Layout.x(index: index, count: line.items.count, width: width)
+        let x = line.place(of: index, width: width).x
         let viewTop = Layout.ropeY(x: x, width: width) - Layout.pinAbove
         let cardTop = viewTop + PeggedView.cardOffsetBelowTop
         let size = PeggedView.cardSize(for: line.items[index].thumb.size)
@@ -437,6 +437,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let scroll = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] e in
             MainActor.assumeIsolated {
                 guard let self else { return e }
+                // Sideways: scroll the line. Fingers to the right bring the
+                // newest into view, to the left the older ones.
+                if abs(e.scrollingDeltaX) > abs(e.scrollingDeltaY) {
+                    return self.rotateLine(with: e) ? nil : e
+                }
                 var delta = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY * 0.01 : e.scrollingDeltaY * 0.1
                 if e.isDirectionInvertedFromDevice { delta = -delta }
                 log.notice("DBG scroll \(e.scrollingDeltaY, privacy: .public)")
@@ -445,6 +450,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }) {
             clickMonitors.append(scroll)
         }
+    }
+
+    private func rotateLine(with e: NSEvent) -> Bool {
+        guard isRevealed, line.maxOffset > 0 else { return false }
+        var fingers = e.hasPreciseScrollingDeltas ? e.scrollingDeltaX / Layout.spacing : e.scrollingDeltaX * 0.25
+        if !e.isDirectionInvertedFromDevice { fingers = -fingers }
+        line.rotate(by: -fingers)
+        if e.phase == .ended || e.momentumPhase == .ended || (e.phase.isEmpty && e.momentumPhase.isEmpty) {
+            line.settle()
+        }
+        log.notice("DBG rotate dx=\(e.scrollingDeltaX, privacy: .public) inv=\(e.isDirectionInvertedFromDevice, privacy: .public) offset=\(self.line.offset, privacy: .public)")
+        return true
     }
 
     private func pinch(_ event: NSEvent) -> Bool {
@@ -540,7 +557,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateCapacity() {
         let usable = panel.frame.width - 200
-        line.maxItems = max(3, min(12, Int(usable / Layout.spacing)))
+        line.visibleSlots = max(3, Int(usable / Layout.spacing))
+        line.maxItems = Line.keepCount
+        line.trim()
     }
 
     // MARK: Menu bar
@@ -597,6 +616,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clipText.toolTip = L("Text you copy hangs as a note card",
                              "El texto que copias se cuelga como una nota")
         menu.addItem(clipText)
+
+        let keep = NSMenuItem(title: L("Keep on line", "Guardar en la cuerda"), action: nil, keyEquivalent: "")
+        let keepMenu = NSMenu()
+        for n in Line.keepChoices {
+            let item = ClosureMenuItem(L("\(n) items", "\(n) elementos")) { [weak self] in
+                Line.keepCount = n
+                self?.updateCapacity()
+            }
+            item.state = Line.keepCount == n ? .on : .off
+            keepMenu.addItem(item)
+        }
+        keep.submenu = keepMenu
+        menu.addItem(keep)
 
         menu.addItem(ClosureMenuItem(L("Open screenshots folder", "Abrir carpeta de capturas")) { [weak self] in
             guard let self else { return }
