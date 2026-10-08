@@ -164,13 +164,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func offerInbox() {
         Inbox.wasOffered = true
         let alert = NSAlert()
-        alert.messageText = L("Let Tendedero handle your screenshots?",
-                              "¿Quieres que Tendedero se encargue de tus capturas?")
+        alert.messageText = L("Let Tendedero handle your screenshots?")
         alert.informativeText = L(
-            "Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when Tendedero quits.",
-            "Las capturas se colgarán al instante, sin la miniatura flotante, y no se acumularán en el Escritorio. Arrastra una a una carpeta para guardarla, o descártala con la cruz. Puedes desactivarlo desde la barra de menús, y tus ajustes vuelven a ser los de antes al salir de Tendedero.")
-        alert.addButton(withTitle: L("Turn on", "Activar"))
-        alert.addButton(withTitle: L("Not now", "Ahora no"))
+            "Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when Tendedero quits.")
+        alert.addButton(withTitle: L("Turn on"))
+        alert.addButton(withTitle: L("Not now"))
         if let icon = NSImage(named: "Tendedero") ?? NSApp.applicationIconImage { alert.icon = icon }
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn { setInbox(true) }
@@ -184,13 +182,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func offerClipboard() {
         ClipboardWatcher.wasOffered = true
         let alert = NSAlert()
-        alert.messageText = L("Hang images you copy too?",
-                              "¿Colgar también las imágenes que copias?")
-        alert.informativeText = L(
-            "Images you copy, like a screenshot taken with Control held or Copy Image in a browser, will hang on the line as well. Tendedero only keeps images, never text, and skips anything a password manager marks as private. You can change this from the menu bar.",
-            "Las imágenes que copias, como una captura hecha con Control o Copiar imagen en un navegador, también se colgarán. Tendedero solo guarda imágenes, nunca texto, y omite lo que un gestor de contraseñas marca como privado. Puedes cambiarlo desde la barra de menús.")
-        alert.addButton(withTitle: L("Turn on", "Activar"))
-        alert.addButton(withTitle: L("Not now", "Ahora no"))
+        alert.messageText = L("Hang images you copy too?")
+        alert.informativeText = L("Images you copy, like a screenshot taken with Control held or Copy Image in a browser, will hang on the line as well. Tendedero only keeps images, never text, and skips anything a password manager marks as private. You can change this from the menu bar.")
+        alert.addButton(withTitle: L("Turn on"))
+        alert.addButton(withTitle: L("Not now"))
         if let icon = NSImage(named: "Tendedero") ?? NSApp.applicationIconImage { alert.icon = icon }
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
@@ -409,7 +404,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let p = NSEvent.mouseLocation
-                guard NSScreen.screens.contains(where: { Self.menuBarBand(of: $0).contains(p) }) else { return }
+                guard NSScreen.screens.contains(where: { NSMouseInRect(p, Self.menuBarBand(of: $0), false) }) else { return }
                 self.menuBarSuppressed = true
                 self.hotZoneSince = nil
                 if self.isRevealed {
@@ -509,7 +504,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let now = Date()
 
         let screenUnderPointer = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
-        let inMenuBar = screenUnderPointer.map { Self.menuBarBand(of: $0).contains(mouse) } ?? false
+        let inMenuBar = screenUnderPointer.map { NSMouseInRect(mouse, Self.menuBarBand(of: $0), false) } ?? false
         if !inMenuBar { menuBarSuppressed = false }
 
         guard isRevealed else {
@@ -600,50 +595,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let toggleItem = ClosureMenuItem(isRevealed ? L("Hide line", "Ocultar tendedero")
-                                                 : L("Show line", "Mostrar tendedero")) { [weak self] in
+        let toggleItem = ClosureMenuItem(isRevealed ? L("Hide line") : L("Show line")) { [weak self] in
             self?.toggle()
         }
         toggleItem.keyEquivalent = "t"
         toggleItem.keyEquivalentModifierMask = [.control, .option]
         menu.addItem(toggleItem)
 
-        let clearItem = ClosureMenuItem(L("Take everything down", "Descolgar todo")) { [weak self] in
+        let clearItem = ClosureMenuItem(L("Take everything down")) { [weak self] in
             self?.line.clear()
         }
         clearItem.isEnabled = line.liveCount > 0
         menu.addItem(clearItem)
 
-        let inbox = ClosureMenuItem(L("Handle screenshots", "Encargarse de las capturas")) { [weak self] in
+        let inbox = ClosureMenuItem(L("Handle screenshots")) { [weak self] in
             self?.setInbox(!Inbox.isEnabled)
         }
         inbox.state = Inbox.isEnabled ? .on : .off
-        inbox.toolTip = L("Screenshots hang instantly and skip the Desktop",
-                          "Las capturas se cuelgan al instante y no pasan por el Escritorio")
+        inbox.toolTip = L("Screenshots hang instantly and skip the Desktop")
         menu.addItem(inbox)
 
-        let clipboard = ClosureMenuItem(L("Hang copied images", "Colgar imágenes copiadas")) { [weak self] in
+        let clipboard = ClosureMenuItem(L("Hang copied images")) { [weak self] in
             ClipboardWatcher.isEnabled.toggle()
             self?.updateClipboardWatcher()
         }
         clipboard.state = ClipboardWatcher.isEnabled ? .on : .off
-        clipboard.toolTip = L("Images you copy hang on the line too",
-                              "Las imágenes que copias también se cuelgan")
+        clipboard.toolTip = L("Images you copy hang on the line too")
         menu.addItem(clipboard)
 
-        let clipText = ClosureMenuItem(L("Hang copied text", "Colgar texto copiado")) { [weak self] in
+        let clipText = ClosureMenuItem(L("Hang copied text")) { [weak self] in
             ClipboardWatcher.textEnabled.toggle()
             self?.updateClipboardWatcher()
         }
         clipText.state = ClipboardWatcher.textEnabled ? .on : .off
-        clipText.toolTip = L("Text you copy hangs as a note card",
-                             "El texto que copias se cuelga como una nota")
+        clipText.toolTip = L("Text you copy hangs as a note card")
         menu.addItem(clipText)
 
-        let keep = NSMenuItem(title: L("Keep on line", "Guardar en la cuerda"), action: nil, keyEquivalent: "")
+        let keep = NSMenuItem(title: L("Keep on line"), action: nil, keyEquivalent: "")
         let keepMenu = NSMenu()
         for n in Line.keepChoices {
-            let item = ClosureMenuItem(L("\(n) items", "\(n) elementos")) { [weak self] in
+            let item = ClosureMenuItem(String(format: L("%d items"), n)) { [weak self] in
                 Line.keepCount = n
                 self?.updateCapacity()
             }
@@ -653,47 +644,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         keep.submenu = keepMenu
         menu.addItem(keep)
 
-        menu.addItem(ClosureMenuItem(L("Open screenshots folder", "Abrir carpeta de capturas")) { [weak self] in
+        menu.addItem(ClosureMenuItem(L("Open screenshots folder")) { [weak self] in
             guard let self else { return }
             NSWorkspace.shared.open(self.watcher.folder)
         })
 
         menu.addItem(.separator())
 
-        let zoom = ClosureMenuItem(L("Zoom on hover", "Ampliar al pasar el puntero")) { [weak self] in
+        let zoom = ClosureMenuItem(L("Zoom on hover")) { [weak self] in
             guard let self else { return }
             Line.zoomOnHover.toggle()
             self.line.hoveredID = nil
             self.panel.placeOnScreen(self.panel.screen)
         }
         zoom.state = Line.zoomOnHover ? .on : .off
-        zoom.toolTip = L("Rest the pointer on a photo to see it larger",
-                         "Deja el puntero sobre una foto para verla en grande")
+        zoom.toolTip = L("Rest the pointer on a photo to see it larger")
         menu.addItem(zoom)
 
-        let sound = ClosureMenuItem(L("Sounds", "Sonidos")) { [weak self] in
+        let sound = ClosureMenuItem(L("Sounds")) { [weak self] in
             guard let self else { return }
             self.line.soundOn.toggle()
         }
         sound.state = line.soundOn ? .on : .off
         menu.addItem(sound)
 
-        let permanent = ClosureMenuItem(L("Delete permanently", "Eliminar definitivamente")) { [weak self] in
+        let permanent = ClosureMenuItem(L("Delete permanently")) { [weak self] in
             self?.line.deletesPermanently.toggle()
         }
         permanent.state = line.deletesPermanently ? .on : .off
-        permanent.toolTip = L("Discarded screenshots skip the Trash",
-                              "Las capturas descartadas no pasan por la Papelera")
+        permanent.toolTip = L("Discarded screenshots skip the Trash")
         menu.addItem(permanent)
 
-        let login = ClosureMenuItem(L("Open at login", "Abrir al iniciar sesión")) {
+        let login = ClosureMenuItem(L("Open at login")) {
             AppDelegate.toggleLaunchAtLogin()
         }
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
 
         menu.addItem(.separator())
-        menu.addItem(ClosureMenuItem(L("Quit Tendedero", "Salir de Tendedero"), key: "q") {
+        menu.addItem(ClosureMenuItem(L("Quit Tendedero"), key: "q") {
             NSApp.terminate(nil)
         })
     }
@@ -707,9 +696,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         } catch {
             let alert = NSAlert()
-            alert.messageText = L("Could not change the login setting", "No se pudo cambiar el inicio de sesión")
-            alert.informativeText = L("Move Tendedero to the Applications folder and try again.",
-                                      "Mueve Tendedero a la carpeta Aplicaciones y vuelve a intentarlo.")
+            alert.messageText = L("Could not change the login setting")
+            alert.informativeText = L("Move Tendedero to the Applications folder and try again.")
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
         }
