@@ -82,6 +82,11 @@ final class Line: ObservableObject {
         offset = min(maxOffset, max(0, offset + amount))
     }
 
+    /// Steps whole cards at a time, for the arrows and a mouse wheel.
+    func step(by cards: CGFloat) {
+        offset = min(maxOffset, max(0, offset.rounded() + cards))
+    }
+
     /// Settles on a whole card after a swipe.
     func settle() {
         offset = min(maxOffset, max(0, offset.rounded()))

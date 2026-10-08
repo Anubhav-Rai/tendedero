@@ -439,7 +439,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return e }
                 // Sideways: scroll the line. Fingers to the right bring the
                 // newest into view, to the left the older ones.
-                if abs(e.scrollingDeltaX) > abs(e.scrollingDeltaY) {
+                if abs(e.scrollingDeltaX) > abs(e.scrollingDeltaY) || e.modifierFlags.contains(.shift) {
                     return self.rotateLine(with: e) ? nil : e
                 }
                 var delta = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY * 0.01 : e.scrollingDeltaY * 0.1
@@ -454,6 +454,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func rotateLine(with e: NSEvent) -> Bool {
         guard isRevealed, line.maxOffset > 0 else { return false }
+        // A mouse wheel, sideways with Shift held: one card per notch.
+        // Wheel down (or right) goes back to older items.
+        if !e.hasPreciseScrollingDeltas {
+            let notch = e.scrollingDeltaX != 0 ? e.scrollingDeltaX : e.scrollingDeltaY
+            if notch != 0 { line.step(by: notch < 0 ? 1 : -1) }
+            return true
+        }
         var fingers = e.hasPreciseScrollingDeltas ? e.scrollingDeltaX / Layout.spacing : e.scrollingDeltaX * 0.25
         if !e.isDirectionInvertedFromDevice { fingers = -fingers }
         line.rotate(by: -fingers)
