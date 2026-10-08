@@ -313,7 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         isPresent = true
         panel.alphaValue = 1
         // The window itself only comes in while the line is down; see setRevealed.
-        if isRevealed { panel.orderFrontRegardless() }
+        if isRevealed || Self.debugKeepPanel { panel.orderFrontRegardless() }
     }
 
     private func dismiss() {
@@ -338,6 +338,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard on != isRevealed else { return }
         isRevealed = on
         line.revealed = on
+        log.notice("DBG setRevealed \(on, privacy: .public) t=\(Date().timeIntervalSince1970, privacy: .public)")
         // Tucked away, the line leaves no window behind: an invisible strip
         // over the top of the screen would still sit above other apps for
         // anything that checks what is on top, like screen automation.
@@ -345,7 +346,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if isPresent { panel.orderFrontRegardless() }
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                guard let self, !self.isRevealed else { return }
+                guard let self, !self.isRevealed, !Self.debugKeepPanel else { return }
                 self.panel.orderOut(nil)
             }
         }
@@ -580,6 +581,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         line.maxItems = Line.keepCount
         line.trim()
     }
+
+    /// Local A/B test switch: keep the window in while tucked, as before.
+    static var debugKeepPanel: Bool { UserDefaults.standard.bool(forKey: "debugKeepPanel") }
 
     // MARK: Menu bar
 
