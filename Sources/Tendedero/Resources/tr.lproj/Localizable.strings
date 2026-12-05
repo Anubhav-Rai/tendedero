@@ -42,6 +42,8 @@
 "Large" = "Büyük";
 "Bring the line down" = "İpi indir";
 "When the pointer rests in the menu bar" = "İşaretçi menü çubuğunda durduğunda";
+"Only over the icon" = "Yalnızca simgenin üzerinde";
+"Passing through the menu bar won't bring the line down" = "Menü çubuğundan geçmek ipi indirmez";
 "When something new hangs" = "Yeni bir şey asıldığında";
 "Over full screen apps" = "Tam ekran uygulamaların üzerinde";
 "Hang what you copy" = "Kopyaladıklarını as";

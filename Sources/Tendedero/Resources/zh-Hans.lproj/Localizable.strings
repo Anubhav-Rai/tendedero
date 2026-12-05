@@ -42,6 +42,8 @@
 "Large" = "大";
 "Bring the line down" = "放下晾衣绳";
 "When the pointer rests in the menu bar" = "指针停在菜单栏时";
+"Only over the icon" = "仅在图标上";
+"Passing through the menu bar won't bring the line down" = "只是经过菜单栏不会放下晾衣绳";
 "When something new hangs" = "有新内容挂上时";
 "Over full screen apps" = "在全屏 App 上";
 "Hang what you copy" = "挂上复制的内容";

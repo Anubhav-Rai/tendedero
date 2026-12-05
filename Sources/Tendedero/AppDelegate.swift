@@ -54,13 +54,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var openedOnPurpose = false
 
     // What brings the line down, from the menu bar's "Bring the line down".
-    // Out of the box, the first two are on and the third off.
+    // Out of the box, the first two are on and the rest off.
 
     /// Resting the pointer in the menu bar. Off, only the shortcut and the
     /// menu open it.
     static var opensFromMenuBar: Bool {
         get { !UserDefaults.standard.bool(forKey: "menuBarRevealOff") }
         set { UserDefaults.standard.set(!newValue, forKey: "menuBarRevealOff") }
+    }
+
+    /// Only resting on Tendedero's own icon counts, not the middle of the
+    /// menu bar, so passing through the menu bar on the way to something
+    /// else does not bring the line down.
+    static var opensFromIconOnly: Bool {
+        get { UserDefaults.standard.bool(forKey: "menuBarRevealIconOnly") }
+        set { UserDefaults.standard.set(newValue, forKey: "menuBarRevealIconOnly") }
     }
 
     /// Something new hanging shows itself for a moment. Off, it hangs
@@ -667,6 +675,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return NSRect(x: bar.midX - width / 2, y: bar.minY, width: width, height: bar.height)
     }
 
+    /// Where Tendedero's menu bar icon sits on a screen, the full height of the
+    /// menu bar. Every display has its own menu bar with the icon at the same
+    /// distance from its right edge.
+    private func statusIconRect(on screen: NSScreen) -> NSRect? {
+        guard let window = statusItem.button?.window,
+              let home = window.screen ?? NSScreen.screens.first(where: { $0.frame.intersects(window.frame) })
+        else { return nil }
+        let band = Self.menuBarBand(of: screen)
+        return NSRect(x: screen.frame.maxX - (home.frame.maxX - window.frame.minX), y: band.minY,
+                      width: window.frame.width, height: band.height)
+    }
+
     /// A click anywhere in the top bar of any screen, a menu or an icon, puts the line away.
     private func watchMenuBarClicks() {
         let handler: (NSEvent?) -> Void = { [weak self] _ in
@@ -702,7 +722,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let screenUnderPointer = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
         let inMenuBar = screenUnderPointer.map { NSMouseInRect(mouse, Self.menuBarBand(of: $0), false) } ?? false
         if !inMenuBar { menuBarSuppressed = false }
-        let inRevealBand = screenUnderPointer.map { NSMouseInRect(mouse, Self.revealBand(of: $0), false) } ?? false
+        // With "Only over the icon", the pointer has to rest on the icon instead.
+        let inRevealBand = screenUnderPointer.flatMap { screen in
+            Self.opensFromIconOnly ? statusIconRect(on: screen) : Self.revealBand(of: screen)
+        }.map { NSMouseInRect(mouse, $0, false) } ?? false
 
         guard isRevealed else {
             holdPutBackKey(false)
@@ -1196,11 +1219,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let bringDown = NSMenuItem(title: L("Bring the line down"), action: nil, keyEquivalent: "")
         let options = NSMenu()
+        options.autoenablesItems = false
         let hover = ClosureMenuItem(L("When the pointer rests in the menu bar")) {
             AppDelegate.opensFromMenuBar.toggle()
         }
         hover.state = Self.opensFromMenuBar ? .on : .off
         options.addItem(hover)
+        let iconOnly = ClosureMenuItem(L("Only over the icon")) {
+            AppDelegate.opensFromIconOnly.toggle()
+        }
+        iconOnly.state = Self.opensFromIconOnly ? .on : .off
+        iconOnly.indentationLevel = 1
+        iconOnly.isEnabled = Self.opensFromMenuBar
+        iconOnly.toolTip = L("Passing through the menu bar won't bring the line down")
+        options.addItem(iconOnly)
         let peek = ClosureMenuItem(L("When something new hangs")) {
             AppDelegate.peeksAtNew.toggle()
         }

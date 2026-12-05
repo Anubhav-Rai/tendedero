@@ -44,6 +44,8 @@
 "Large" = "बड़ा";
 "Bring the line down" = "रस्सी नीचे लाएँ";
 "When the pointer rests in the menu bar" = "जब पॉइंटर मेनू बार में रुके";
+"Only over the icon" = "सिर्फ़ आइकन पर";
+"Passing through the menu bar won't bring the line down" = "मेन्यू बार से गुज़रने पर रस्सी नीचे नहीं आएगी";
 "When something new hangs" = "जब कुछ नया टँगे";
 "Over full screen apps" = "फ़ुल स्क्रीन ऐप्स के ऊपर";
 "Hang what you copy" = "जो कॉपी करें, उसे टाँगें";

@@ -42,6 +42,8 @@
 "Large" = "Grande";
 "Bring the line down" = "Faire descendre la corde";
 "When the pointer rests in the menu bar" = "Quand le pointeur reste dans la barre des menus";
+"Only over the icon" = "Seulement sur l’icône";
+"Passing through the menu bar won't bring the line down" = "Passer par la barre des menus ne fait pas descendre la corde";
 "When something new hangs" = "Quand une nouvelle capture s’accroche";
 "Over full screen apps" = "Au-dessus des apps en plein écran";
 "Hang what you copy" = "Accrocher ce que vous copiez";

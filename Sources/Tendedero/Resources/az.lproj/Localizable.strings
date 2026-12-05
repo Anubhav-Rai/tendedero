@@ -44,6 +44,8 @@
 "Large" = "Böyük";
 "Bring the line down" = "İpi endir";
 "When the pointer rests in the menu bar" = "Göstərici menyu panelində dayananda";
+"Only over the icon" = "Yalnız ikonun üzərində";
+"Passing through the menu bar won't bring the line down" = "Menyu panelindən keçmək ipi endirmir";
 "When something new hangs" = "Yeni bir şey asılanda";
 "Over full screen apps" = "Tam ekran proqramların üzərində";
 "Hang what you copy" = "Kopyaladıqlarını as";

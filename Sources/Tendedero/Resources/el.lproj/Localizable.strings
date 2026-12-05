@@ -42,6 +42,8 @@
 "Large" = "Μεγάλο";
 "Bring the line down" = "Κατέβασμα του σχοινιού";
 "When the pointer rests in the menu bar" = "Όταν ο δείκτης παραμένει στη γραμμή μενού";
+"Only over the icon" = "Μόνο πάνω στο εικονίδιο";
+"Passing through the menu bar won't bring the line down" = "Το πέρασμα από τη γραμμή μενού δεν κατεβάζει το σκοινί";
 "When something new hangs" = "Όταν κρεμιέται κάτι νέο";
 "Over full screen apps" = "Πάνω από εφαρμογές πλήρους οθόνης";
 "Hang what you copy" = "Κρέμασμα όσων αντιγράφετε";

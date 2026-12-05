@@ -42,6 +42,8 @@
 "Large" = "Lớn";
 "Bring the line down" = "Kéo dây phơi xuống";
 "When the pointer rests in the menu bar" = "Khi đặt con trỏ ở thanh menu";
+"Only over the icon" = "Chỉ khi ở trên biểu tượng";
+"Passing through the menu bar won't bring the line down" = "Đi ngang thanh menu sẽ không kéo dây xuống";
 "When something new hangs" = "Khi có mục mới được treo";
 "Over full screen apps" = "Hiển thị đè lên ứng dụng toàn màn hình";
 "Hang what you copy" = "Treo nội dung đã sao chép";

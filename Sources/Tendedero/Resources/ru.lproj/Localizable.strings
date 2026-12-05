@@ -44,6 +44,8 @@
 "Large" = "Большой";
 "Bring the line down" = "Опускать верёвку вниз";
 "When the pointer rests in the menu bar" = "Когда курсор в строке меню";
+"Only over the icon" = "Только над значком";
+"Passing through the menu bar won't bring the line down" = "Проход через строку меню не опускает верёвку";
 "When something new hangs" = "Когда подвешивается что-то новое";
 "Over full screen apps" = "Поверх полноэкранных приложений";
 "Hang what you copy" = "Что копируемое подвесить";
