@@ -1111,7 +1111,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         image.isTemplate = true
         statusItem.button?.image = image
         statusItem.button?.appearsDisabled = count == 0
-        statusItem.button?.toolTip = "\(description)\n\(state)"
+        // No tooltip while resting on the icon is what brings the line down:
+        // it would pop up over the line every time. The badge says the count.
+        statusItem.button?.toolTip = Self.opensFromIconOnly ? nil : "\(description)\n\(state)"
     }
 
     /// The shirt with a round count badge in its corner, cut out of the
@@ -1253,8 +1255,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         hover.state = Self.opensFromMenuBar ? .on : .off
         options.addItem(hover)
-        let iconOnly = ClosureMenuItem(L("Only over the icon")) {
+        let iconOnly = ClosureMenuItem(L("Only over the icon")) { [weak self] in
             AppDelegate.opensFromIconOnly.toggle()
+            self?.updateStatusIcon()
         }
         iconOnly.state = Self.opensFromIconOnly ? .on : .off
         iconOnly.indentationLevel = 1
